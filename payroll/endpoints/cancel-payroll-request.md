@@ -19,7 +19,7 @@ This endpoint allows a customer to cancel a payroll request that has not yet bee
 Method: DELETE
 URL: {{baseUrl}}/v1/customers/payroll/requests/:requestId
 Path Parameters: requestId - The unique identifier of the payroll request
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_WRITE
 Content-Type: application/json
 ```
 
@@ -49,7 +49,7 @@ Content-Type: application/json
 curl --location --request DELETE \
   'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
   --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer <your_access_token>' \
+  --header 'Authorization: Bearer <your_secret_key>' \
   --data '{
     "cancellationReason": "Customer requested cancellation due to incorrect beneficiary details"
   }'
@@ -177,13 +177,13 @@ Customer reviews the admin-provided quote and decides not to proceed:
 ```bash
 # Get request details to review quote
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 
 # Cancel if quote is not acceptable
 curl --location --request DELETE \
   'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
   --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer <your_access_token>' \
+  --header 'Authorization: Bearer <your_secret_key>' \
   --data '{
     "cancellationReason": "Exchange rate not acceptable"
   }'
@@ -197,7 +197,7 @@ Customer accepted quote but needs to cancel before execution starts:
 curl --location --request DELETE \
   'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
   --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer <your_access_token>' \
+  --header 'Authorization: Bearer <your_secret_key>' \
   --data '{
     "cancellationReason": "Incorrect beneficiary information detected"
   }'
@@ -211,7 +211,7 @@ Cancel a request that's waiting for admin quote:
 curl --location --request DELETE \
   'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
   --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer <your_access_token>' \
+  --header 'Authorization: Bearer <your_secret_key>' \
   --data '{
     "cancellationReason": "Business requirements changed"
   }'

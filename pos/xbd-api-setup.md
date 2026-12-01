@@ -18,8 +18,7 @@ This guide explains how to integrate **RELM Checkout** directly into your **e-co
 
 Before starting the integration, ensure that you have the following:
 
-- **Key ID**, **Public Key**, and **Private Key** are generated as mentioned in the [Reference](https://docs.relm.co/auth/create-api-key)
-- Implemented **API signature generation** as described in the [Authentication & Signing Guide](https://docs.relm.co/auth)
+- A v2 **secret key** with the **Point of sale** permission (`POS_READ`, `POS_WRITE`), created as described in [Create an API key](/auth/create-api-key). Call this API from your server only.
 - Basic familiarity with **HTTP requests** and **JSON payloads**
 
 ## Environment URLs
@@ -44,7 +43,7 @@ Headers
 ```json
 "header" : {
   "Content-Type" : "application/json"
-  "Authorization" : "Signature {Generated Signature}"
+  "Authorization" : "Bearer rlm_sk_live_..."
 }
 ```
 

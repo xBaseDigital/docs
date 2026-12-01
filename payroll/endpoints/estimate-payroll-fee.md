@@ -18,7 +18,7 @@ This endpoint calculates the estimated fees for a payroll distribution to multip
 ```
 Method: POST
 URL: {{baseUrl}}/v1/customers/payroll/estimate
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_WRITE
 Content-Type: application/json
 ```
 
@@ -68,7 +68,7 @@ Content-Type: application/json
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/estimate' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer <your_access_token>' \
+--header 'Authorization: Bearer <your_secret_key>' \
 --data '{
   "sourceAccountCurrencyId": "385dec3a-9bfe-4072-8733-7872ef350e71",
   "payrollAccountCurrencyId": "fae535c5-f64f-4737-82de-c12b88be0764",

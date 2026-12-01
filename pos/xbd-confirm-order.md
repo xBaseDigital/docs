@@ -160,7 +160,7 @@ You can view the full order details and payment information in the **customer da
 
 In the sandbox environment, settlements do not happen automatically. You can manually trigger a settlement for a completed order to simulate the full payment flow.
 
-This uses the same API signature method as described in the [Authentication & Signing Guide](https://docs.relm.co/auth).
+Send `Authorization: Bearer rlm_sk_test_…` with a sandbox secret key that has `POS_WRITE`, from your server. See [Authentication](/auth).
 
 Endpoint – `/v1/pos/client/settlements/trigger`
 
@@ -171,7 +171,7 @@ Headers
 ```json
 "header" : {
   "Content-Type" : "application/json",
-  "Authorization" : "Signature {Generated Signature}"
+  "Authorization" : "Bearer rlm_sk_test_..."
 }
 ```
 

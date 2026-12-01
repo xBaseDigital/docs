@@ -11,14 +11,14 @@ nav_order: 2
 ## Create Payroll Request
 
 {: .endpoint-desc }
-This endpoint initiates a payroll distribution to multiple beneficiaries. It requires a valid `feeHash` obtained from the **Estimate Payroll Fee** endpoint. Upon creation, funds are immediately debited from the source account and the request enters PENDING status awaiting admin quote.
+This endpoint initiates a payroll distribution to multiple beneficiaries. It requires a valid `feeHash` obtained from the **Estimate Payroll Fee** endpoint. When called with a [payroll session](/payroll/sessions) (from the Payroll widget) that requires approval, also send the approver's one-time code as `stepUpCode`; see [Approval before money moves](/payroll/sessions#approval-before-money-moves). Upon creation, funds are immediately debited from the source account and the request enters PENDING status awaiting admin quote.
 
 ### Request
 
 ```
 Method: POST
 URL: {{baseUrl}}/v1/customers/payroll/requests
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_WRITE
 Content-Type: application/json
 ```
 
@@ -75,7 +75,7 @@ Content-Type: application/json
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests' \
 --header 'Content-Type: application/json' \
---header 'Authorization: Bearer <your_access_token>' \
+--header 'Authorization: Bearer <your_secret_key>' \
 --data '{
   "sourceAccountCurrencyId": "385dec3a-9bfe-4072-8733-7872ef350e71",
   "payrollAccountCurrencyId": "fae535c5-f64f-4737-82de-c12b88be0764",

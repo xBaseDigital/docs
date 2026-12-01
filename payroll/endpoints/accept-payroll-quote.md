@@ -19,7 +19,7 @@ This endpoint allows a customer to accept the FX quote provided by the admin. Th
 Method: PATCH
 URL: {{baseUrl}}/v1/customers/payroll/requests/:requestId/accept
 Path Parameters: requestId - The unique identifier of the payroll request
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_WRITE
 ```
 
 ### URL Parameters
@@ -37,7 +37,7 @@ No request body required for this endpoint.
 ```bash
 curl --location --request PATCH \
   'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643/accept' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Response

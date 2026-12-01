@@ -24,21 +24,25 @@
   groups:
     - title: Setup
       pages:
+        - /auth/sign-up
         - /auth/getting-started
         - /auth/create-api-key
         - /auth/auth-format
-        - /auth/signing-process
-    - title: Examples
-      url: /auth/implementation-examples
-      pages:
-        - /auth/implementation-examples/javascript
-        - /auth/implementation-examples/python
-        - /auth/implementation-examples/postman
+        - /auth/scopes
+        - /auth/managing-keys
     - title: Reference
       pages:
         - /auth/security-best-practices
         - /auth/troubleshooting
+        - /auth/migrate-from-v1
+    - title: Legacy v1 signing
+      url: /auth/implementation-examples
+      pages:
+        - /auth/signing-process
         - /auth/technical-details
+        - { url: /auth/implementation-examples/javascript, title: "JavaScript example" }
+        - { url: /auth/implementation-examples/python, title: "Python example" }
+        - { url: /auth/implementation-examples/postman, title: "Postman example" }
 
 - title: SDK Integration
   url: /sdk-integration
@@ -101,6 +105,7 @@
     - title: Embed
       pages:
         - /payroll/widget
+        - /payroll/sessions
 
 - title: POS API
   url: /pos

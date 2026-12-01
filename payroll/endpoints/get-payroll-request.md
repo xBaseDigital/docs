@@ -19,7 +19,7 @@ This endpoint retrieves detailed information about a specific payroll request, i
 Method: GET
 URL: {{baseUrl}}/v1/customers/payroll/requests/:requestId
 Path Parameters: requestId - The unique identifier of the payroll request
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_READ
 ```
 
 ### URL Parameters
@@ -32,7 +32,7 @@ Authentication: Requires Bearer token
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Response
@@ -413,7 +413,7 @@ Poll this endpoint periodically to track status changes:
 # Check every 30 seconds while status is EXECUTING or PAYOUT_INITIATED
 while true; do
   curl -s 'https://sandbox.api.relm.co/v1/customers/payroll/requests/babe5f2d-7c44-4b83-90b9-f94856ed4643' \
-    -H 'Authorization: Bearer <token>' | jq '.data.status'
+    -H 'Authorization: Bearer <your_secret_key>' | jq '.data.status'
   sleep 30
 done
 ```

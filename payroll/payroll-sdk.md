@@ -8,277 +8,230 @@ nav_order: 2
 
 # Payroll Widget — Integration Guide
 
-A lightweight embeddable widget that opens a payroll widget inside your app via an iframe. This guide covers everything you need to load and launch the widget.
+The Payroll widget embeds Relm payroll in your own web app, in a drawer that opens over your page. Your users
+can view, create and cancel payroll runs without leaving your product.
+
+Your secret key never reaches the browser. Instead, each time a user opens payroll:
+
+1. **Your server** creates a short-lived **payroll session** with your secret key and gets a session token
+   (`rlm_ps_…`).
+2. **Your page** loads the SDK and opens the widget with that session token.
+3. Before money moves, the **approver** enters a one-time approval code.
 
 ---
 
-## Overview
+## Before you start
 
-The flow has three steps:
+Create a **secret key** in the portal (see [Create an API key](/auth/create-api-key)):
 
-1. **Fetch tokens** from the Relm API using your API key credentials
-2. **Load the SDK script** served from the portal
-3. **Call `init()` then `open()`** to launch the widget
+- **Permissions**: **Payroll widget sessions** (`PAYROLL_SESSIONS_WRITE`). Add **Payroll → Read** (`PAYROLL_READ`) if your server will track requests.
+- **Allowed websites**: the exact origin of every page that embeds the widget, e.g. `https://hr.example.com`.
+  Origins must match exactly (scheme, host and port).
+- **Allowed server IPs**: your server's outgoing IPs.
 
----
-
-### Generating the API Signature
-
-Use your **Key ID**, **Public Key**, and **Private Key** to generate the authentication signature as described in the documentation below.
-
-[Signature Generation Guide](https://docs.relm.co/auth)
+The business must have payroll activated.
 
 ---
 
-## Step 1 — Fetch Access & Refresh Tokens
+## Step 1 — Create a payroll session (your server)
 
-Before initializing the SDK, you need a short-lived `accessToken` and `refreshToken` from the Relm token endpoint.
+Call this from your server every time a user opens payroll. Never from the browser.
 
-### Endpoint
-
-```
-GET /v1/api-keys/tokens
-```
-
-### Request
-
-```ts
-const response = await fetch(`${baseUrl}/v1/api-keys/tokens`, {
-  method: "GET",
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: "<your_signature>",
-  },
-});
+```bash
+curl -X POST "https://sandbox.api.relm.co/v1/payroll/sessions" \
+  -H "Authorization: Bearer rlm_sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "allowedOrigin": "https://hr.example.com",
+    "features": ["VIEW", "UPLOAD_SHEET", "CREATE_REQUEST", "CANCEL_REQUEST"],
+    "externalUserReference": "hr-user-42"
+  }'
 ```
 
-| Header          | Description                             |
-| --------------- | --------------------------------------- |
-| `Authorization` | Request signature generated server-side |
-| `Content-Type`  | Must be `application/json`              |
+Return only `data.sessionToken` to your page. The session lasts 15 minutes by default.
 
-### Response
-
-```json
-{
-  "data": {
-    "token": "<accessToken>",
-    "refreshToken": "<refreshToken>"
-  }
-}
-```
-
-### Base URLs by environment
-
-| Flavor    | Base URL                      |
-| --------- | ----------------------------- |
-| `LOCAL`   | `http://localhost:3000`       |
-| `SANDBOX` | `https://sandbox.api.relm.co` |
-| `LIVE`    | `https://portal.relm.co`      |
+`features` decides what the widget lets the user do. You can also pin the paying account, cap the amount per
+payroll and choose who approves. All options are in [Payroll sessions](/payroll/sessions#create-a-session).
 
 ---
 
-## Step 2 — Load the SDK Script
+## Step 2 — Load the SDK script (your page)
 
-The SDK script is served from the portal. Inject it into the page once — typically after tokens are ready.
+The script is served from the Relm portal. Inject it once.
+
+| Environment | Portal URL |
+|---|---|
+| Sandbox | `https://sandbox.portal.relm.co` |
+| Production | `https://portal.relm.co` |
 
 ```ts
 const portalUrl = "https://sandbox.portal.relm.co"; // swap per environment
+const src = `${portalUrl}/sdk/payroll-sdk.js`;
 
-const script = document.createElement("script");
-script.src = `${portalUrl}/sdk/payout-sdk.js`;
-script.async = true;
-script.onload = () => {
-  // Safe to call PayoutSDK here
-};
-document.body.appendChild(script);
-```
-
-> **Note:** Check for an existing script tag before injecting to avoid duplicates:
->
-> ```ts
-> const existing = document.querySelector(
->   `script[src="${portalUrl}/sdk/payout-sdk.js"]`,
-> );
-> if (!existing) document.body.appendChild(script);
-> ```
-
----
-
-## Step 3 — Initialize & Open the Widget
-
-Once the script has loaded and you have your tokens, call `init()` followed by `open()`.
-
-### `PayoutSDK.init(config)`
-
-Initializes the widget. Call this **once** per session.
-
-```ts
-window.PayoutSDK.init({
-  accessToken: "<token from Step 1>",
-  refreshToken: "<refreshToken from Step 1>",
-  flavor: "SANDBOX", // LOCAL | SANDBOX | LIVE
-  onSuccess: (data) => {
-    console.log("Payout success:", data);
-    // data: { transactionId, amount, currency, method }
-  },
-  onError: (err) => {
-    console.error("Payout error:", err);
-  },
-  onSessionExpired: () => {
-    console.log("Session expired — re-authenticate");
-  },
-});
-```
-
-#### Config options
-
-| Property       | Type     | Required | Description                                  |
-| -------------- | -------- | -------- | -------------------------------------------- |
-| `accessToken`  | `string` | ✅       | Short-lived token from `/v1/api-keys/tokens` |
-| `refreshToken` | `string` | ✅       | Refresh token from `/v1/api-keys/tokens`     |
-| `flavor`       | `string` | ✅       | Target environment (`SANDBOX`, `LIVE`, etc.) |
-
-### `PayoutSDK.open()`
-
-Opens the widget drawer. Call this after `init()`.
-
-```ts
-window.PayoutSDK.open();
-```
-
-### `PayoutSDK.close()`
-
-Programmatically closes the widget.
-
-```ts
-window.PayoutSDK.close();
-```
-
----
-
-## Session Expiry
-
-Access tokens are short-lived. When a token expires mid-session, the widget will **automatically close** and fire the `onSessionExpired` callback.
-
-This means the existing tokens are no longer valid. To reopen the widget you must fetch a fresh pair of tokens from `/v1/api-keys/tokens` and call `init()` + `open()` again — the same process as the initial launch.
-
-```ts
-window.PayoutSDK.init({
-  // ...
-  onSessionExpired: async () => {
-    // Widget has already closed at this point.
-    // Do NOT reopen with the old tokens — they are expired.
-
-    // 1. Re-fetch fresh tokens
-    const response = await fetch(`${baseUrl}/v1/api-keys/tokens`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "<your_signature>",
-      },
-    });
-
-    const { data } = await response.json();
-    const { token, refreshToken } = data;
-
-    // 2. Re-initialize with new tokens and reopen
-    window.PayoutSDK.init({
-      accessToken: token,
-      refreshToken,
-      flavor: "SANDBOX",
-      onSuccess: (data) => console.log("Success:", data),
-      onError: (err) => console.error("Error:", err),
-      onSessionExpired: () => {
-        /* handle recursively if needed */
-      },
-    });
-
-    window.PayoutSDK.open();
-  },
-});
-```
-
-> **Important:** Do not attempt to reopen the widget with the old tokens after `onSessionExpired` fires. The session is already invalid and the widget will fail to load. Always fetch fresh tokens first.
-
----
-
-## Full Example (React)
-
-```tsx
-const openPayoutWidget = async () => {
-  const baseUrl = "https://sandbox.api.relm.co";
-  const portalUrl = "https://sandbox.portal.relm.co";
-
-  // Reusable token fetch
-  const fetchTokens = async () => {
-    const response = await fetch(`${baseUrl}/v1/api-keys/tokens`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "<your_signature>",
-      },
-    });
-    const { data } = await response.json();
-    return data; // { token, refreshToken }
+if (!document.querySelector(`script[src="${src}"]`)) {
+  const script = document.createElement("script");
+  script.src = src;
+  script.async = true;
+  script.onload = () => {
+    // window.PayrollSDK is ready
   };
-
-  // Reusable init + open
-  const initAndOpen = (token: string, refreshToken: string) => {
-    window.PayoutSDK?.init({
-      accessToken: token,
-      refreshToken,
-      flavor: "SANDBOX",
-      onSuccess: (data) => console.log("Success:", data),
-      onError: (err) => console.error("Error:", err),
-      onSessionExpired: async () => {
-        // Widget is closed — re-fetch and reopen
-        const fresh = await fetchTokens();
-        initAndOpen(fresh.token, fresh.refreshToken);
-      },
-    });
-    window.PayoutSDK?.open();
-  };
-
-  // 1. Fetch tokens
-  const { token, refreshToken } = await fetchTokens();
-
-  // 2. Load SDK (skip if already loaded)
-  const existing = document.querySelector(
-    `script[src="${portalUrl}/sdk/payout-sdk.js"]`,
-  );
-
-  if (existing) {
-    initAndOpen(token, refreshToken);
-  } else {
-    const script = document.createElement("script");
-    script.src = `${portalUrl}/sdk/payout-sdk.js`;
-    script.async = true;
-    script.onload = () => initAndOpen(token, refreshToken);
-    document.body.appendChild(script);
-  }
-};
-```
-
----
-
-## `onSuccess` Payload
-
-```ts
-{
-  transactionId: string;
-  amount: number;
-  currency: string;
-  method: string;
+  document.body.appendChild(script);
 }
 ```
 
 ---
 
-## Environment Reference
+## Step 3 — Initialize & open the widget (your page)
 
-| Flavor    | Portal URL                       |
-| --------- | -------------------------------- |
-| `LOCAL`   | `http://localhost:3000`          |
-| `SANDBOX` | `https://sandbox.portal.relm.co` |
-| `LIVE`    | `https://portal.relm.co`         |
+### `PayrollSDK.init(config)`
+
+```ts
+window.PayrollSDK.init({
+  sessionToken: "<rlm_ps_… from your server>",
+  flavor: "SANDBOX", // SANDBOX | LIVE
+  onSuccess: (data) => {
+    // data: { payrollRequestId, status, totalAmount }
+  },
+  onSessionExpired: () => {
+    // The widget has closed. Get a new session from your server, then init() + open() again.
+  },
+});
+```
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `sessionToken` | `string` | ✅ | The payroll session token (`rlm_ps_…`) your server created. Never a secret key: the SDK refuses `rlm_sk_…` tokens. |
+| `flavor` | `string` | ✅ (or `embedUrl`) | `SANDBOX` or `LIVE`. Picks the portal the widget loads from. |
+| `embedUrl` | `string` | | The portal URL, instead of `flavor`, e.g. the same `portalUrl` you loaded the script from. |
+| `drawerWidth` | `number` | | Drawer width in pixels. Defaults to a responsive width. |
+| `onSuccess` | `function` | | Called when a payroll request is created: `{ payrollRequestId, status, totalAmount }`. |
+| `onError` | `function` | | Accepted, but the current widget doesn't call it: errors are shown inside the widget. |
+| `onSessionExpired` | `function` | | Called when the session ends (expired or revoked). The widget has already closed. |
+
+The session token is never put in a URL. The SDK hands it to the widget with `postMessage`, only to the Relm
+portal's origin.
+
+### `PayrollSDK.open()`
+
+Opens the widget drawer. Call it after `init()`.
+
+```ts
+window.PayrollSDK.open();
+```
+
+### `PayrollSDK.close()`
+
+Closes the widget. The user can also close it with **Esc** or from the widget itself.
+
+```ts
+window.PayrollSDK.close();
+```
+
+---
+
+## Approvals
+
+When a user submits a payroll (or confirms or removes a beneficiary, or whitelists a funding account), the widget
+asks for an **approval code**:
+
+- If the approver has an **authenticator app** set up in Relm, the code comes from the app. Nothing is emailed.
+- Otherwise a 6-digit code is **emailed** to the approver, valid for 10 minutes and 3 attempts.
+
+The approver is the key's creator unless you set `approverUserId` when creating the session. If the approver is
+not the person using the widget, they need to read the code out to them. See
+[Approval before money moves](/payroll/sessions#approval-before-money-moves).
+
+---
+
+## Session expiry
+
+Sessions are not refreshed. When a session expires (15 minutes by default) or is revoked, the widget closes and
+`onSessionExpired` fires. To continue, ask your server for a **new** session and call `init()` and `open()` again.
+
+```ts
+onSessionExpired: async () => {
+  const { sessionToken } = await fetch("/api/payroll-session", { method: "POST" }).then((r) => r.json());
+  window.PayrollSDK.init({ ...config, sessionToken });
+  window.PayrollSDK.open();
+},
+```
+
+---
+
+## Full example
+
+**Server (Node.js / Express):**
+
+```ts
+app.post("/api/payroll-session", requireLogin, async (req, res) => {
+  const r = await fetch("https://sandbox.api.relm.co/v1/payroll/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RELM_SECRET_KEY}`, // rlm_sk_test_..., server only
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      allowedOrigin: "https://hr.example.com",
+      features: ["VIEW", "UPLOAD_SHEET", "CREATE_REQUEST", "CANCEL_REQUEST"],
+      externalUserReference: req.user.id,
+    }),
+  });
+  const { data } = await r.json();
+  res.json({ sessionToken: data.sessionToken }); // only the session token goes to the page
+});
+```
+
+**Page (React):**
+
+```tsx
+const portalUrl = "https://sandbox.portal.relm.co";
+
+async function getSessionToken() {
+  const res = await fetch("/api/payroll-session", { method: "POST" });
+  const { sessionToken } = await res.json();
+  return sessionToken;
+}
+
+function loadSdk(): Promise<void> {
+  const src = `${portalUrl}/sdk/payroll-sdk.js`;
+  if (window.PayrollSDK) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve();
+    document.body.appendChild(script);
+  });
+}
+
+export async function openPayroll() {
+  const [sessionToken] = await Promise.all([getSessionToken(), loadSdk()]);
+
+  const start = (token: string) => {
+    window.PayrollSDK.init({
+      sessionToken: token,
+      embedUrl: portalUrl,
+      onSuccess: (data) => console.log("Payroll created:", data.payrollRequestId),
+      onSessionExpired: async () => start(await getSessionToken()),
+    });
+    window.PayrollSDK.open();
+  };
+
+  start(sessionToken);
+}
+```
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `403 This payroll session cannot be used from this origin` | Add the embedding page's exact origin to the key's **Allowed websites**, and use it as `allowedOrigin`. |
+| `403 Secret keys cannot be used from a browser…` | You passed the secret key to the page. Pass the `rlm_ps_…` session token instead. |
+| `401 Invalid or expired payroll session` | The session ended. Create a new one. |
+| `403 This payroll session does not allow this action` | Add the feature to `features` when creating the session. |
+| `400 invalid-code` | Wrong or expired approval code. For emailed codes, request a new one after 3 misses. |
+
+Tracking payroll from your server: poll `GET /v1/customers/payroll/requests/:requestId` with a secret key that
+has `PAYROLL_READ`, or use webhooks. See [Get Payroll Request](/payroll/endpoints/get-payroll-request).

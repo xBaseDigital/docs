@@ -78,3 +78,6 @@ Click the **View Key** button to reveal your public key.
 Copy the public key.
 
 ![Copy the Key](/assets/doc/webhook-step-3.webp)
+
+You can also fetch it from your server with `GET /v1/api-keys/webhook/public-key`, using a secret key that has
+`WEBHOOKS_READ`.

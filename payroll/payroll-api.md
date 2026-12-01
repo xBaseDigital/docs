@@ -31,13 +31,17 @@ The Payroll API enables businesses to distribute payments to multiple beneficiar
 
 ## Authentication
 
-All Payroll API endpoints require authentication using a Bearer token. Include your access token in the `Authorization` header:
+Call the Payroll API from your server with a **secret key** in the `Authorization` header:
 
 ```
-Authorization: Bearer <your_access_token>
+Authorization: Bearer rlm_sk_live_...
 ```
 
-For details on generating API signatures and obtaining access tokens, see the [Authentication Guide](https://docs.relm.co/auth).
+The key needs `PAYROLL_READ` for `GET` calls and `PAYROLL_WRITE` for the others (`PAYROLL_WRITE` includes
+read). See [Create an API key](/auth/create-api-key) and [Scopes](/auth/scopes).
+
+To let your users run payroll inside your own web app, don't call these routes from the browser with your key.
+Embed the [Payroll widget](/payroll/widget), which uses a short-lived [payroll session](/payroll/sessions).
 
 ---
 
@@ -131,19 +135,19 @@ All fees are transparently disclosed in the estimate and request responses.
 
 ### Fee Estimation & Request Creation
 
-- [**POST /payroll/estimate**](/payroll/endpoints/estimate-payroll-fee) — Estimate fees for a payroll distribution
-- [**POST /payroll/requests**](/payroll/endpoints/create-payroll-request) — Create a new payroll request
-- [**GET /payroll/requests/:requestId**](/payroll/endpoints/get-payroll-request) — Get detailed payroll request information
+- [**POST /v1/customers/payroll/estimate**](/payroll/endpoints/estimate-payroll-fee) — Estimate fees for a payroll distribution
+- [**POST /v1/customers/payroll/requests**](/payroll/endpoints/create-payroll-request) — Create a new payroll request
+- [**GET /v1/customers/payroll/requests/:requestId**](/payroll/endpoints/get-payroll-request) — Get detailed payroll request information
 
 ### Quote Management
 
-- [**PATCH /payroll/requests/:requestId/accept**](/payroll/endpoints/accept-payroll-quote) — Accept the provided quote
-- [**DELETE /payroll/requests/:requestId**](/payroll/endpoints/cancel-payroll-request) — Cancel a payroll request
+- [**PATCH /v1/customers/payroll/requests/:requestId/accept**](/payroll/endpoints/accept-payroll-quote) — Accept the provided quote
+- [**DELETE /v1/customers/payroll/requests/:requestId**](/payroll/endpoints/cancel-payroll-request) — Cancel a payroll request
 
 ### Listing & Tracking
 
-- [**GET /payroll/requests**](/payroll/endpoints/list-payroll-requests) — List all payroll requests for the authenticated customer
-- [**GET /payroll/transfers**](/payroll/endpoints/list-payroll-transfers) — List individual beneficiary payouts with status tracking
+- [**GET /v1/customers/payroll/requests**](/payroll/endpoints/list-payroll-requests) — List all payroll requests for the authenticated customer
+- [**GET /v1/customers/payroll/transfers**](/payroll/endpoints/list-payroll-transfers) — List individual beneficiary payouts with status tracking
 
 ### Reference
 
@@ -180,10 +184,16 @@ The API returns standard HTTP status codes and JSON error responses:
   "success": false,
   "error": {
     "code": "UNAUTHORIZED",
-    "message": "Invalid or expired authentication token"
+    "message": "Invalid or expired token/apiKey"
   }
 }
 ```
+
+### 403 Forbidden
+
+Returned when the key lacks the needed scope (`This API credential does not have the required scope`), the
+request comes from a browser or an IP the key doesn't allow, or the route isn't open to API keys. See
+[Troubleshooting](/auth/troubleshooting).
 
 ### 404 Not Found
 
@@ -230,6 +240,10 @@ Exceeding rate limits returns a `429 Too Many Requests` response with a `Retry-A
 ---
 
 ## Changelog
+
+### 2026-12-01
+- Authentication moved to v2 API keys: `Authorization: Bearer rlm_sk_…` with `PAYROLL_READ` / `PAYROLL_WRITE` scopes.
+- Added [Payroll sessions](/payroll/sessions) for the embedded Payroll widget.
 
 ### 2026-06-05
 - Initial Payroll API documentation published
