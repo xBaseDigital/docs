@@ -16,7 +16,7 @@ This guide explains how to retrieve a paginated list of POS orders for your acco
 
 ## Authentication
 
-This endpoint uses the same API signature method as described in the [Authentication & Signing Guide](https://docs.relm.co/auth).
+Send `Authorization: Bearer rlm_sk_…` with a v2 secret key that has `POS_READ`, from your server. See [Authentication](/auth).
 
 ## Environment URLs
 
@@ -36,7 +36,7 @@ Headers
 ```json
 "header" : {
   "Content-Type"  : "application/json",
-  "Authorization" : "Signature {Generated Signature}"
+  "Authorization" : "Bearer rlm_sk_live_..."
 }
 ```
 

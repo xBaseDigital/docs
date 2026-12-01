@@ -14,6 +14,7 @@ servers:
     description: Sandbox
 security:
   - bearerAuth: []
+  - secretKey: []
   - signature: []
 tags:
   - name: Payroll
@@ -196,15 +197,23 @@ components:
       scheme: bearer
       bearerFormat: JWT
       x-label: Bearer token
-      x-help: Sandbox token from GET /v1/api-keys/tokens, called from your backend.
-      description: Sandbox access token from `GET /v1/api-keys/tokens`.
+      x-help: "Sandbox access token for this panel. Not a secret key: Relm refuses rlm_sk_ keys from a browser."
+      description: "Sandbox access token for the Try it panel. Your integration uses a secret key (`secretKey`)."
+    secretKey:
+      type: http
+      scheme: bearer
+      bearerFormat: rlm_sk
+      description: |
+        v2 secret key, `Authorization: Bearer rlm_sk_live_…` (or `rlm_sk_test_…` in sandbox). Call from your
+        server only: requests that carry an `Origin` header (every browser) are refused. The key's scopes must
+        cover the route (see Authentication → Scopes).
     signature:
       type: apiKey
       in: header
       name: Authorization
       description: |
-        `Signature <keyId>:<signature>:<timestamp>`, signed on your server (see Authentication).
-        Can't be used from the Try it panel.
+        Legacy v1 keys only: `Signature <keyId>:<signature>:<timestamp>`, signed on your server. v1 keys can no
+        longer be created and stop working at their sunset date.
   parameters:
     RequestId:
       name: requestId

@@ -18,7 +18,8 @@ There are two ways to integrate:
 - **[Payroll API](/payroll/api)** — Server-side integration for estimating fees,
   creating payroll requests, managing quotes, and tracking beneficiary payouts.
 - **[Payroll Widget](/payroll/widget)** — Drop-in embeddable widget for adding
-  payroll distribution to your product with minimal setup.
+  payroll distribution to your product with minimal setup. Your server opens a short-lived
+  [payroll session](/payroll/sessions) for each visit, so your secret key never reaches the browser.
 
 ---
 

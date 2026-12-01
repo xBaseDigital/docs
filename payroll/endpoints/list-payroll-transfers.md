@@ -18,7 +18,7 @@ This endpoint retrieves a paginated list of individual beneficiary payroll trans
 ```
 Method: GET
 URL: {{baseUrl}}/v1/customers/payroll/transfers
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_READ
 ```
 
 ### Query Parameters
@@ -49,31 +49,31 @@ For detailed status descriptions, see [Enums & Types](enums-and-types#payrolltra
 **List all transfers:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **Filter by status:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?status=COMPLETED,PROCESSING' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **Filter by date range:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?startDate=2026-06-01T00:00:00Z&endDate=2026-06-05T23:59:59Z' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **Search by beneficiary name:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?search=Ahmed' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **Combined filters with pagination:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?status=COMPLETED&startDate=2026-06-01T00:00:00Z&page=1&limit=10&sort=desc' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Response
@@ -350,7 +350,7 @@ Track in-progress beneficiary payouts:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?status=PROCESSING,INITIATED' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Verify Completed Payouts
@@ -359,7 +359,7 @@ Review successfully completed transfers for reconciliation:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?status=COMPLETED&startDate=2026-06-01T00:00:00Z' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Investigate Failed Transfers
@@ -368,7 +368,7 @@ Find failed transfers for support investigation:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?status=FAILED' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Track Specific Beneficiary
@@ -377,7 +377,7 @@ Search for all transfers to a specific beneficiary:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?search=Ahmed%20Khan' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Generate Monthly Report
@@ -386,7 +386,7 @@ Get all transfers for a specific month:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/transfers?startDate=2026-05-01T00:00:00Z&endDate=2026-05-31T23:59:59Z&limit=100' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Sorting
@@ -426,7 +426,7 @@ async function monitorTransfers(payrollRequestId) {
       'https://sandbox.api.relm.co/v1/customers/payroll/transfers?' +
       `status=PROCESSING,INITIATED&search=${payrollRequestId}`,
       {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
+        headers: { 'Authorization': `Bearer ${process.env.RELM_SECRET_KEY}` }
       }
     );
     

@@ -7,16 +7,15 @@ info:
     Relm Banking API. The "Try it" panel on each endpoint page sends requests to the **sandbox**
     environment only.
 
-    ## Authenticating in the Try it panel
+    ## Authenticating
 
-    Paste a **sandbox Bearer token**. Never paste your API private key into a browser.
+    Your integration calls this API from its server with a v2 **secret key**:
+    `Authorization: Bearer rlm_sk_…`, with the `BANKING_READ` / `BANKING_WRITE` scopes (see
+    [Authentication](/auth)).
 
-    To get a token, call `GET /v1/api-keys/tokens` once from your backend, signed with your API key
-    (see [Authentication](/authentication)). The response contains `token` and `refreshToken`. Use
-    `token`. It is kept in the browser tab's session storage and is cleared when the tab closes.
-
-    Your own integration can keep using request signing (`Authorization: Signature keyId:sig:ts`).
-    Both schemes are accepted on every endpoint in this reference.
+    The Try it panel runs in your browser, and Relm refuses secret keys from a browser, so don't paste one
+    here. Paste a **sandbox access token** instead. It is kept in the browser tab's session storage and is
+    cleared when the tab closes.
 
     ## Response envelope
 
@@ -35,6 +34,7 @@ servers:
     description: Sandbox
 security:
   - bearerAuth: []
+  - secretKey: []
   - signature: []
 tags:
   - name: Customer
@@ -487,18 +487,23 @@ components:
       scheme: bearer
       bearerFormat: JWT
       x-label: Bearer token
-      x-help: Sandbox token from GET /v1/api-keys/tokens, called from your backend.
+      x-help: "Sandbox access token for this panel. Not a secret key: Relm refuses rlm_sk_ keys from a browser."
+      description: "Sandbox access token for the Try it panel. Your integration uses a secret key (`secretKey`)."
+    secretKey:
+      type: http
+      scheme: bearer
+      bearerFormat: rlm_sk
       description: |
-        Sandbox access token from `GET /v1/api-keys/tokens`. Use this in the Try it panel.
+        v2 secret key, `Authorization: Bearer rlm_sk_live_…` (or `rlm_sk_test_…` in sandbox). Call from your
+        server only: requests that carry an `Origin` header (every browser) are refused. The key's scopes must
+        cover the route (see Authentication → Scopes).
     signature:
       type: apiKey
       in: header
       name: Authorization
       description: |
-        `Signature <keyId>:<signature>:<timestamp>`: ECDSA secp256k1 signature over
-        `METHOD\nPATH\nTIMESTAMP[\nSHA256(body)][\nCONTENT_TYPE]`, where PATH is the full path
-        including `/v1` and the query string. Timestamps must be within 300 seconds. Sign on your
-        server. This scheme can't be used from the console.
+        Legacy v1 keys only: `Signature <keyId>:<signature>:<timestamp>`, signed on your server. v1 keys can no
+        longer be created and stop working at their sunset date.
 
   parameters:
     CustomerId:

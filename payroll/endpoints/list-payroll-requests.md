@@ -18,7 +18,7 @@ This endpoint retrieves a paginated list of all payroll requests for the authent
 ```
 Method: GET
 URL: {{baseUrl}}/v1/customers/payroll/requests
-Authentication: Requires Bearer token
+Authentication: Bearer secret key with PAYROLL_READ
 ```
 
 ### Query Parameters
@@ -50,19 +50,19 @@ For detailed status descriptions, see [Enums & Types](enums-and-types#payrollreq
 **List all requests:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **Filter by status:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?status=COMPLETED' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 **With pagination:**
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?page=2&limit=10' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Response
@@ -233,7 +233,7 @@ Get recent payroll requests for display on a dashboard:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?limit=5' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Pending Actions
@@ -242,7 +242,7 @@ Find requests awaiting customer action (quote acceptance):
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?status=QUOTE_PROVIDED' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Historical Records
@@ -251,7 +251,7 @@ Retrieve completed payroll requests for reconciliation:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?status=COMPLETED&limit=50' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 #### Failed Requests Investigation
@@ -260,7 +260,7 @@ Identify failed requests for support investigation:
 
 ```bash
 curl --location 'https://sandbox.api.relm.co/v1/customers/payroll/requests?status=FAILED' \
-  --header 'Authorization: Bearer <your_access_token>'
+  --header 'Authorization: Bearer <your_secret_key>'
 ```
 
 ### Pagination Navigation
@@ -279,7 +279,7 @@ async function fetchAllRequests() {
       `https://sandbox.api.relm.co/v1/customers/payroll/requests?page=${page}&limit=20`,
       {
         headers: {
-          'Authorization': `Bearer ${accessToken}`
+          'Authorization': `Bearer ${process.env.RELM_SECRET_KEY}`
         }
       }
     );

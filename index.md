@@ -9,7 +9,7 @@ has_toc: false
 <div class="home-hero" markdown="0">
   <div class="home-hero-copy">
     <h1 id="build-with-the-relm-api">Build with the Relm API</h1>
-    <p class="home-lede">Accounts, payouts, currency exchange, payroll and checkout payments, for your business and the customers you onboard. Every call goes through one signed API.</p>
+    <p class="home-lede">Accounts, payouts, currency exchange, payroll and checkout payments, for your business and the customers you onboard. Every call uses one API and one bearer key.</p>
     <div class="home-actions">
       <a class="btn btn-primary" href="{{ '/auth/getting-started' | relative_url }}">Set up authentication</a>
       <button type="button" class="btn home-ask" data-ask-ai-open hidden>
@@ -19,11 +19,11 @@ has_toc: false
     </div>
   </div>
   <figure class="home-request">
-    <figcaption>Every request carries a signature made with your private key</figcaption>
+    <figcaption>Every request carries your secret key, from your server</figcaption>
 <pre><code><span class="hr-method">POST</span> /v1/accounts/:accountId/payout
-<span class="hr-name">Authorization:</span> <span class="hr-value">Signature keyId:</span><span class="hr-sig">base64_signature</span><span class="hr-value">:timestamp</span>
+<span class="hr-name">Authorization:</span> <span class="hr-value">Bearer </span><span class="hr-sig">rlm_sk_live_…</span>
 <span class="hr-name">Content-Type:</span> <span class="hr-value">application/json</span></code></pre>
-    <a class="home-request-link" href="{{ '/auth/signing-process' | relative_url }}">How request signing works</a>
+    <a class="home-request-link" href="{{ '/auth/auth-format' | relative_url }}">How authentication works</a>
   </figure>
 </div>
 
@@ -34,11 +34,11 @@ has_toc: false
     <li>
       <a class="home-product-name" href="{{ '/auth' | relative_url }}">API Authentication</a>
       <div>
-        <p>Create API keys and sign each request with an ECDSA (secp256k1) signature. Every other API needs this.</p>
+        <p>Create a secret key with only the scopes you need and send it as a bearer token from your server. Every other API needs this.</p>
         <div class="home-product-links">
           <a href="{{ '/auth/create-api-key' | relative_url }}">Create an API key</a>
-          <a href="{{ '/auth/signing-process' | relative_url }}">Sign a request</a>
-          <a href="{{ '/auth/troubleshooting' | relative_url }}">Fix signature errors</a>
+          <a href="{{ '/auth/scopes' | relative_url }}">Scopes</a>
+          <a href="{{ '/auth/migrate-from-v1' | relative_url }}">Move from v1 keys</a>
         </div>
       </div>
     </li>
@@ -71,7 +71,7 @@ has_toc: false
         <div class="home-product-links">
           <a href="{{ '/payroll/api' | relative_url }}">Payroll API</a>
           <a href="{{ '/payroll/widget' | relative_url }}">Payroll widget</a>
-          <a href="{{ '/payroll/endpoints/estimate-payroll-fee' | relative_url }}">Estimate fees</a>
+          <a href="{{ '/payroll/sessions' | relative_url }}">Payroll sessions</a>
         </div>
       </div>
     </li>

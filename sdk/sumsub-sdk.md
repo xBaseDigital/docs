@@ -30,44 +30,24 @@ This document explains how the **Sumsub WebSDK** is integrated into the dashboar
 
 ## API Authentication
 
-All API requests must be authenticated using a **signature-based authentication mechanism**.
+Call Relm from your **backend** with a v2 **secret key** that has the **Partners** permission
+(`PARTNERS_WRITE`):
 
-To generate the signature, you will need the following credentials:
+```
+Authorization: Bearer rlm_sk_live_...
+```
 
-- **Key ID**
-- **Public Key**
-- **Private Key**
-
-The generated signature must be included in the request headers when calling any RELM API.
-
-### Generating the API Signature
-
-Use your **Key ID**, **Public Key**, and **Private Key** to generate the authentication signature as described in the documentation below.
-
-[Signature Generation Guide](https://docs.relm.co/auth)
-
----
-
-### Retrieve API Credentials
-
-The following credentials are required to generate the API signature:
-
-- **Key ID**
-- **Public Key**
-- **Private Key**
-
-These credentials will be shared with you through **secure links**.
-
-⚠️ **Important:**  
-Each secure link can be opened **only once**. Please make sure to store the credentials in a **secure location** after accessing them.
+Create the key in the portal under **Settings → API Key Management**, as described in
+[Create an API key](/auth/create-api-key). The token is shown once: store it in a secret manager. Never use it in
+the browser; Relm refuses secret keys from a page.
 
 ---
 
 ## Access Token API
 
-Once API authentication has been implemented, you can call the following endpoint from your **backend** to generate the **Sumsub access token**.
+Call the following endpoint from your **backend** to generate the **Sumsub access token**.
 
-The generated **API signature must be included in the request headers** when calling this API.
+Send your secret key in the `Authorization` header.
 
 ### Endpoint
 
@@ -83,7 +63,7 @@ Endpoint
 
 ### Header
 
-`Authorization: Signature {GENERATED_SIGNATURE}`
+`Authorization: Bearer rlm_sk_live_...`
 
 ### Payload
 

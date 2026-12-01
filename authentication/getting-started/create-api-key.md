@@ -6,33 +6,46 @@ parent: Getting Started
 nav_order: 1
 ---
 
-# Generate Auth Key
+# Create an API Key
 
 ## Prerequisites
 
-- Your onboarding must be **approved** by RELM.
+- A Relm account with onboarding **approved** by Relm. See [Create a Relm account](/auth/sign-up).
+- Keys you create act as **you**, so create them from the user the integration should act as. To send payouts,
+  that user needs the **Customer** or **Account admin** role.
 
-## Integration Steps
+## Open API Key Management
 
-### Step 1: Generate Integration Keys
+1. Log in to the Relm portal (`https://portal.relm.co`, or `https://sandbox.portal.relm.co` for sandbox).
+2. Click the profile icon, then **Settings**.
+3. Click **API Key Management** and stay on the **API keys** tab. (The **Legacy signing keys** tab only lists
+   v1 keys; new v1 keys can't be created.)
+4. Click **Create API key** and choose **Secret key**.
 
-1. Log in to the **Merchant Portal**.
-2. Click on profile icon and then **Settings**.
+## Fill in the key
 
-   ![Integration Keys](/assets/doc/1.webp)
+Use a secret key for any server-to-server integration, and on the server side of the payroll widget.
 
-3. Click on **API Key Management**.
+| Field | What to enter |
+|---|---|
+| **Name** | Something you'll recognise later, e.g. `Shop backend (production)`. Up to 100 characters, unique among your active keys. |
+| **Permissions** | Pick a preset, such as **Banking**, or **Custom** to set None / Read / Read & write per area. Give the key only what the integration needs. See [Scopes](/auth/scopes). Avoid **Full access**: a leaked key with it could move money. |
+| **Allowed websites** | Only needed for the payroll widget: the pages that embed it. Bare `https://` origins, e.g. `https://hr.example.com`. Up to 20. |
+| **Allowed server IPs** | Your servers' IPs or CIDR ranges, e.g. `203.0.113.10` or `198.51.100.0/24`. Optional but **strongly recommended**: requests from any other IP are refused. Up to 20. |
+| **Expires** | Never, 30 days, 90 days, 1 year or a custom date. The key stops working after it. |
 
-   ![Integration Keys](/assets/doc/2.webp)
+Click **Create key**. The token (`rlm_sk_live_…` or `rlm_sk_test_…`) is shown **once**. Copy it into your secret
+manager before you close the dialog. If you lose it, [roll the key](/auth/managing-keys#roll-a-key) to get a new
+token.
 
-4. Give a name and click on **Generate Key**.
+## Limits
 
-   ![Integration Keys](/assets/doc/3.webp)
+- Up to 20 active keys per business.
+- Up to 20 allowed websites and 20 IPs/CIDR ranges per key.
+- Websites must be bare `https://` origins (scheme and host, optional port, no path). `http://localhost` is
+  accepted in sandbox only.
 
-5. Securely store your all the keys shown below.
+## Next steps
 
-   ![Public Keys](/assets/doc/4.webp)
-
-### Step 2: Generate Signature for Order Creation
-
-1. Visit the link and generate the **Signature** for **Order Creation** explain on next article.
+- [Make your first call](/auth/getting-started#quick-start-server-integration).
+- [Edit, roll or revoke a key](/auth/managing-keys).
