@@ -102,12 +102,13 @@ limits, expiry, whether approval is needed, `stepUpMethod` (`"TOTP"`, `"EMAIL"` 
 | `UPLOAD_SHEET` | `GET /customers/payroll/template`; `POST /customers/payroll/sheet/estimate` (multipart `file`, returns `feeHash`); `POST /customers/payroll/sheet/confirm` with `{ feeHash, stepUpCode }` |
 | `CANCEL_REQUEST` | `DELETE /customers/payroll/requests/:requestId` with `{ cancellationReason }` |
 | `MANAGE_BENEFICIARIES` | Add: `POST /accounts/:accountId/beneficiary`; `GET /accounts/:accountId/beneficiary/:beneficiaryId/payout-config`; confirm or discard: `PUT /accounts/:accountId/beneficiaries/:beneficiaryId` with `{ confirmed, stepUpCode }`; remove: `DELETE /accounts/:accountId/beneficiaries/:beneficiaryId` with the code in the `x-payroll-step-up-code` header (or body `stepUpCode`) |
-| `ADD_FUNDS` | `POST /accounts/:accountId/deposit/:currencyCode` (deposit instructions), `GET /accounts/:accountId/whitelisted`, `POST /accounts/:accountId/crypto-wallets/whitelist` and `POST /accounts/:accountId/fiat-accounts/whitelist` with `stepUpCode` |
+| `ADD_FUNDS` | `GET /customers/deposit-details`, `POST /accounts/:accountId/deposit/:currencyCode` (deposit instructions), `GET /accounts/:accountId/whitelisted`, `POST /accounts/:accountId/crypto-wallets/whitelist` and `POST /accounts/:accountId/fiat-accounts/whitelist` with `stepUpCode` |
 
 All paths are under `/v1`. With `VIEW`, `CREATE_REQUEST` or `UPLOAD_SHEET`, a session can also read the account
-pickers: `GET /customers/:customerId/accounts`, `GET /accounts`, `GET /accounts/:accountId/currencies` and
-`GET /accounts/:accountId/beneficiary`. Every session can call `GET /customers/me` (the key creator's profile),
-`GET /currencies`, `GET /config/banking/payout` and `GET /config/banking/account`.
+pickers: `GET /customers/beneficiaries`, `GET /accounts`, `GET /accounts/:accountId/currencies`,
+`GET /accounts/:accountId/beneficiary` and the deprecated `GET /customers/:customerId/accounts`. Every session can
+call `GET /customers/me` (the key creator's profile), `GET /customers/balances`, `GET /currencies`,
+`GET /config/banking/payout` and `GET /config/banking/account`.
 
 Sessions can never call the customer MFA and passcode routes; they use the approval code below instead. Any
 other call answers `403 This payroll session does not allow this action`.
