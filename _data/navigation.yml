@@ -66,7 +66,9 @@
     - title: Accounts
       url: /banking/endpoints/accounts
       pages:
-        - /banking/endpoints/accounts/get-accounts-list
+        - /banking/endpoints/accounts/get-balances
+        - /banking/endpoints/accounts/get-deposit-details
+        - { url: /banking/endpoints/accounts/get-accounts-list, title: "Get Accounts List (deprecated)" }
     - title: Exchange
       url: /banking/endpoints/exchange
       pages:
@@ -85,6 +87,7 @@
       url: /banking/endpoints/beneficiary
       pages:
         - /banking/endpoints/beneficiary/get-beneficiary-list
+        - /banking/endpoints/beneficiary/get-customer-beneficiaries
         - /banking/endpoints/beneficiary/create-beneficiary
         - /banking/endpoints/beneficiary/confirm-beneficiary
 

@@ -17,6 +17,9 @@ callouts:
   endpoint-desc:
     title: About this endpoint
     color: blue
+  deprecated:
+    title: Deprecated
+    color: red
 
 # Ask AI: answers questions from these docs (service in ai-assist/, index built by _plugins/ai_docs_index.rb).
 # Set `endpoint` to the deployed service URL to turn it on; leave it empty to hide Ask AI.

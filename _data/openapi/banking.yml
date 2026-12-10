@@ -42,7 +42,7 @@ tags:
   - name: Currency
     description: Currencies supported by Relm.
   - name: Accounts
-    description: Banking accounts and their currency balances.
+    description: Balances and deposit details of the customer's banking accounts.
   - name: Transactions
     description: Account transaction history.
   - name: Beneficiaries
@@ -101,14 +101,114 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /v1/customers/balances:
+    get:
+      tags: [Accounts]
+      operationId: getBalances
+      x-try-it-save:
+        - { from: data.0.account.id, to: accountId }
+      x-try-it-note: Saves the first item's account.id as accountId for later requests. Items are sorted by currency code, so change accountId if you meant another account.
+      summary: Get balances
+      description: |
+        Lists the balance of every enabled currency on the authenticated customer's accounts, one item
+        per account currency, sorted by currency code. Use `account.id` as `accountId` in other Banking
+        calls. Amounts are decimal strings rounded down to 2 dp (fiat) or 6 dp (crypto).
+
+        Replaces the balances in the deprecated **Get accounts list**.
+
+        Allowed roles: `CUSTOMER`, `ACCOUNT_ADMIN`, `ACCOUNT_VIEWER`. API keys need `BANKING_READ`.
+      responses:
+        "200":
+          description: Balances.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CustomerBalance" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/customers/deposit-details:
+    get:
+      tags: [Accounts]
+      operationId: getDepositDetails
+      x-try-it-save:
+        - { from: data.0.account.id, to: accountId }
+      x-try-it-note: Saves the first item's account.id as accountId for later requests. Items are sorted by currency code, so change accountId if you meant another account.
+      summary: Get deposit details
+      description: |
+        Returns how payers can send funds to the authenticated customer: unexpired bank details for
+        fiat currencies and the deposit wallet for crypto currencies, one item per enabled account
+        currency.
+
+        Replaces `accountDetails` / `cryptoDetails` in the deprecated **Get accounts list**.
+
+        Allowed roles: `CUSTOMER`, `ACCOUNT_ADMIN`, `ACCOUNT_VIEWER`. API keys need `BANKING_READ`.
+      responses:
+        "200":
+          description: Deposit details.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CustomerDepositDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/customers/beneficiaries:
+    get:
+      tags: [Beneficiaries]
+      operationId: getCustomerBeneficiaries
+      x-try-it-save:
+        - { from: data.0.id, to: beneficiaryId }
+      summary: Get customer beneficiaries
+      description: |
+        Lists the beneficiaries on all of the authenticated customer's accounts, newest first. Not
+        paged. Relm's internal beneficiaries are never returned. Use `accountId` to see which account
+        a beneficiary belongs to.
+
+        Replaces `beneficiaries` in the deprecated **Get accounts list**.
+
+        Allowed roles: `CUSTOMER`, `ACCOUNT_ADMIN`, `ACCOUNT_VIEWER`. API keys need `BANKING_READ`.
+      responses:
+        "200":
+          description: Beneficiaries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CustomerBeneficiary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /v1/customers/{customerId}/accounts:
     get:
       tags: [Accounts]
       operationId: getAccountsList
+      deprecated: true
       x-try-it-save:
         - { from: data.0.id, to: accountId }
-      summary: Get accounts list
+      x-try-it-note: Deprecated. Use Get balances, Get deposit details and Get customer beneficiaries instead.
+      summary: Get accounts list (deprecated)
       description: |
+        **Deprecated.** Use `GET /v1/customers/balances`, `GET /v1/customers/deposit-details` and
+        `GET /v1/customers/beneficiaries` instead. This endpoint will be removed in a future release.
+
         Lists the customer's banking accounts with their currencies, balances and funding details.
         Use the `id` from **Get customer details** as `customerId`.
 
@@ -803,6 +903,181 @@ components:
               description: Account-specific flags. Keys vary per account.
               additionalProperties: true
           additionalProperties: true
+
+    CustomerCurrencyRef:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        currencyCode: { type: string, examples: [AED] }
+        currencyName: { type: [string, "null"] }
+        currencySymbol: { type: [string, "null"] }
+        currencyFlag: { type: [string, "null"], format: uri }
+        currencyType: { type: string, enum: [FIAT, CRYPTO] }
+        enabled: { type: boolean }
+
+    NetworkRef:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, examples: [ETH_TEST5] }
+        name: { type: string, examples: [Ethereum Sepolia (Sandbox)] }
+
+    CustomerAccountSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid, description: Use as `accountId` in other Banking calls. }
+        type: { type: string, enum: [PERSONAL, BUSINESS, SAVINGS] }
+        status: { type: string, enum: [ACTIVE, LOCKED, BLOCKED, DISABLED, CLOSED, PENDING, PROCESSING] }
+        accountProvider:
+          type: string
+          description: Opaque provider code such as `"4"` or `"6"`. It's not a provider name and may change.
+          examples: ["4"]
+        whitelistingEnabled: { type: boolean, description: "When true, payers must be whitelisted before depositing." }
+        fxOfflineEnabled: { type: boolean }
+        dueAmount: { type: [string, "null"], description: Decimal as string. }
+        baseCurrency:
+          oneOf:
+            - $ref: "#/components/schemas/CustomerCurrencyRef"
+            - type: "null"
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+
+    CustomerAccountCurrencyState:
+      type: object
+      properties:
+        id: { type: string, format: uuid, description: The account-currency ID. }
+        account: { $ref: "#/components/schemas/CustomerAccountSummary" }
+        network:
+          description: Blockchain network for crypto currencies; `null` for fiat.
+          oneOf:
+            - $ref: "#/components/schemas/NetworkRef"
+            - type: "null"
+        type: { type: string, enum: [FIAT, CRYPTO] }
+        usageType:
+          type: string
+          enum: [STANDARD, DEBIT_ONLY]
+          description: "`DEBIT_ONLY` currencies can pay out but can't receive deposits."
+        status: { type: string, const: ENABLED, description: Only enabled currencies are returned. }
+        hideOnUI: { type: boolean }
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CustomerBalance:
+      allOf:
+        - $ref: "#/components/schemas/CustomerAccountCurrencyState"
+        - type: object
+          properties:
+            currency:
+              allOf:
+                - $ref: "#/components/schemas/CustomerCurrencyRef"
+                - type: object
+                  properties:
+                    supportedProducts:
+                      type: array
+                      description: "`[XBD_POS]` when the currency can settle POS orders, otherwise empty."
+                      items: { type: string, examples: [XBD_POS] }
+            balance: { type: string, description: "Decimal as string, rounded down to 2 dp (fiat) or 6 dp (crypto).", examples: ["4910.46"] }
+            available: { type: string, description: Decimal as string., examples: ["4673.46"] }
+            locked: { type: string, description: Decimal as string., examples: ["0.00"] }
+
+    DepositAccountDetails:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        account_name: { type: string }
+        beneficiary: { type: [string, "null"] }
+        IBAN: { type: [string, "null"] }
+        bic_swift_code: { type: [string, "null"] }
+        correspondent_bic: { type: [string, "null"] }
+        sort_code: { type: [string, "null"] }
+        routing_number: { type: [string, "null"] }
+        account_number: { type: [string, "null"] }
+        bank_name: { type: [string, "null"] }
+        reference: { type: [string, "null"], description: Reference the payer must include, when required. }
+        clabe: { type: [string, "null"] }
+        pix_key: { type: [string, "null"] }
+        transfer_key: { type: [string, "null"] }
+        payment_qr: { type: [string, "null"] }
+        payment_types:
+          type: array
+          description: Accepted payment schemes, as display labels.
+          items: { type: string, examples: [SWIFT] }
+        expires_at: { type: [string, "null"], format: date-time }
+        address: { $ref: "#/components/schemas/Address" }
+
+    CustomerDepositDetail:
+      allOf:
+        - $ref: "#/components/schemas/CustomerAccountCurrencyState"
+        - type: object
+          properties:
+            currency: { $ref: "#/components/schemas/CustomerCurrencyRef" }
+            accountDetails:
+              type: array
+              description: Unexpired bank details for fiat currencies. Can be empty.
+              items: { $ref: "#/components/schemas/DepositAccountDetails" }
+            cryptoWallet:
+              description: Deposit wallet for crypto currencies; `null` for fiat.
+              oneOf:
+                - type: object
+                  properties:
+                    walletAddress: { type: string }
+                    network: { $ref: "#/components/schemas/NetworkRef" }
+                    metadata:
+                      type: [object, "null"]
+                      additionalProperties: true
+                - type: "null"
+
+    CustomerBeneficiary:
+      type: object
+      description: |
+        Like **Beneficiary**, but with `networkId` / `networkName` instead of a `network` object, and
+        without `recipientId`, `externalId` or `supplierStatus`. The routing code is also returned
+        under its own name (`sortCode`, `routingTransitNumber`, `transitNumber`, `bankStateBranch` or
+        `ifsc`) only for the matching `bankingIdType`.
+      properties:
+        id: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        firstName: { type: [string, "null"] }
+        lastName: { type: [string, "null"] }
+        companyName: { type: [string, "null"] }
+        displayName: { type: string }
+        reference: { type: string }
+        type: { type: string, enum: [INDIVIDUAL, BUSINESS, CHARITY] }
+        status: { type: string, enum: [PENDING, ACTIVE] }
+        assetType: { type: string, enum: [FIAT, CRYPTO] }
+        transactionType: { type: string, enum: [LOCAL, INTERNATIONAL] }
+        currencyCode: { type: string, examples: [GBP] }
+        countryCode: { type: [string, "null"] }
+        bankCountryCode: { type: [string, "null"] }
+        iban: { type: [string, "null"] }
+        bicSwiftCode: { type: [string, "null"] }
+        correspondentBic: { type: [string, "null"] }
+        bankingId: { type: [string, "null"] }
+        bankingIdType:
+          type: [string, "null"]
+          enum: [IBAN, SORT_CODE, ROUTING_TRANSIT_NUMBER, TRANSIT_NUMBER, BANK_STATE_BRANCH, IFSC, BIC, null]
+        sortCode: { type: [string, "null"] }
+        routingTransitNumber: { type: [string, "null"] }
+        transitNumber: { type: [string, "null"] }
+        bankStateBranch: { type: [string, "null"] }
+        ifsc: { type: [string, "null"] }
+        accountNumber: { type: [string, "null"] }
+        routingNumber: { type: [string, "null"] }
+        cryptoWalletAddress: { type: [string, "null"] }
+        memo: { type: [string, "null"] }
+        networkId: { type: [string, "null"], format: uuid }
+        networkName: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+        address: { $ref: "#/components/schemas/Address" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
 
     PaymentType:
       type: string
